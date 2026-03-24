@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tag Quest 40 | ASM Rownak</title>
+    <style>
+        :root {
+            --primary: #00d2ff; --success: #00ff88; --error: #ff4b2b;
+            --bg: #05070a; --card: #161b22; --border: #30363d;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { background: var(--bg); color: white; margin: 0; padding: 10px; }
+        .container { width: 100%; max-width: 550px; margin: auto; }
+
+        .header {
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            padding: 25px; border-radius: 20px; text-align: center; margin-bottom: 20px;
+            border-bottom: 4px solid var(--primary);
+        }
+
+        .quiz-card {
+            background: var(--card); padding: 18px; border-radius: 12px;
+            margin-bottom: 12px; border: 1px solid var(--border);
+            animation: fadeIn 0.4s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .q-text { font-size: 1rem; margin-bottom: 12px; display: block; color: #cbd5e1; font-weight: 500; }
+        
+        input {
+            width: 100%; background: #0f172a; border: 1px solid var(--border);
+            padding: 14px; border-radius: 10px; color: white; outline: none; font-size: 1rem;
+        }
+        input:disabled { font-weight: bold; opacity: 1; border-width: 2px; }
+        input.correct { border-color: var(--success); color: var(--success); background: rgba(0, 255, 136, 0.03); }
+        input.wrong { border-color: var(--error); color: var(--error); background: rgba(255, 75, 43, 0.03); }
+
+        /* Result Section */
+        #result-screen { display: none; background: var(--card); border-radius: 25px; border: 2px solid var(--primary); padding: 25px 10px; margin-top: 20px; }
+        .master-table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 0.75rem; background: #0d1117; }
+        .master-table th, .master-table td { padding: 8px; border: 1px solid var(--border); text-align: left; }
+        .master-table th { background: #1e293b; color: var(--primary); position: sticky; top: 0; }
+        
+        .rownak-sign { color: var(--primary); font-size: 1.8rem; font-weight: 900; display: block; margin: 20px 0; text-transform: uppercase; letter-spacing: 2px; }
+        .next-btn { background: var(--primary); color: #000; border: none; padding: 16px; border-radius: 12px; font-weight: 800; width: 100%; margin-top: 20px; cursor: pointer; text-transform: uppercase; }
+        
+        #level-complete-ui { display: none; text-align: center; padding: 50px 20px; background: var(--card); border-radius: 25px; border: 2px solid var(--success); margin-top: 50px; }
+        footer { text-align: center; margin-top: 20px; color: #475569; font-size: 0.7rem; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="quiz-ui">
+    <div class="header">
+        <h1 style="margin:0; font-size:1.5rem; letter-spacing:1px;">TAG MASTER MISSION</h1>
+        <p id="level-title" style="color:#ffd700; margin:8px 0 0; font-weight:bold; text-transform:uppercase;">PHASE: BASIC</p>
+    </div>
+    <div id="quiz-container"></div>
+    <footer>Developed by ASM Rownak</footer>
+</div>
+
+<div class="container" id="level-complete-ui">
+    <h1 style="color:var(--success); margin:0;">PHASE CLEAR!</h1>
+    <p style="font-size:1.1rem; opacity:0.8;">Data Captured. Locked for the next level.</p>
+    <button class="next-btn" onclick="startNextLevel()">Unlock Next Mission 🔓</button>
+</div>
+
+<div class="container" id="result-screen">
+    <div style="text-align:center;">
+        <p style="color:var(--success); font-weight:bold; letter-spacing:3px; margin:0;">MISSION COMPLETE</p>
+        <h2 style="margin:10px 0;">Final Performance Audit</h2>
+        <div style="font-size:3.5rem; font-weight:900; color:white;" id="f-score">0/40</div>
+    </div>
+
+    <div style="overflow-x:auto; margin-top:20px;">
+        <table class="master-table">
+            <thead>
+                <tr>
+                    <th>Question</th>
+                    <th>Miraj's Answer</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="report-body"></tbody>
+        </table>
+    </div>
+
+    <div style="text-align:center; margin-top:40px; border-top:1px solid var(--border); padding-top:25px;">
+        <span style="opacity:0.6; font-size:0.8rem;">System Architect:</span>
+        <span class="rownak-sign">ASM Rownak</span>
+        <div style="background: rgba(255, 215, 0, 0.1); border: 1px dashed #ffd700; padding: 15px; border-radius: 12px; color: #ffd700; font-size: 0.85rem; font-weight: bold;">
+            📸 Take a full screenshot and <br> send it back to Rownak!
+        </div>
+    </div>
+</div>
+
+<script>
+const levels = [
+    { name: "BASIC (Phase 1)", questions: [
+        { q: "1. She is reading a book", a: "isn't she" },
+        { q: "2. They went to Dhaka", a: "didn't they" },
+        { q: "3. You like tea", a: "don't you" },
+        { q: "4. He does not play cricket", a: "does he" },
+        { q: "5. We are friends", a: "aren't we" },
+        { q: "6. I am happy", a: "aren't I" },
+        { q: "7. You were sleeping", a: "weren't you" },
+        { q: "8. It is raining", a: "isn't it" },
+        { q: "9. Birds fly in the sky", a: "don't they" },
+        { q: "10. He hasn't come yet", a: "has he" }
+    ]},
+    { name: "EASY (Phase 2)", questions: [
+        { q: "11. Rahim has finished his work", a: "hasn't he" },
+        { q: "12. You will help me", a: "won't you" },
+        { q: "13. She can drive a car", a: "can't she" },
+        { q: "14. He was late yesterday", a: "wasn't he" },
+        { q: "15. They were not present", a: "were they" },
+        { q: "16. Let's start the work", a: "shall we" },
+        { q: "17. Close the window", a: "will you" },
+        { q: "18. Nobody believes him", a: "do they" },
+        { q: "19. Everyone likes flowers", a: "don't they" },
+        { q: "20. Something is burning", a: "isn't it" },
+        { q: "21. You must obey your parents", a: "mustn't you" },
+        { q: "22. The girl did not sing", a: "did she" },
+        { q: "23. Someone called you", a: "didn't they" },
+        { q: "24. There are many students", a: "aren't there" },
+        { q: "25. I have a pen", a: "don't I" }
+    ]},
+    { name: "HARD (Phase 3)", questions: [
+        { q: "26. He hardly eats rice", a: "does he" },
+        { q: "27. You used to play football", a: "didn't you" },
+        { q: "28. She had better leave now", a: "hadn't she" },
+        { q: "29. Nothing is impossible", a: "is it" },
+        { q: "30. The mother rose in her", a: "didn't it" },
+        { q: "31. Barking dogs seldom bite", a: "do they" },
+        { q: "32. Let him do the work", a: "will you" },
+        { q: "33. Neither of them came", a: "did they" },
+        { q: "34. Fire burns", a: "doesn't it" },
+        { q: "35. Everything looks beautiful", a: "doesn't it" },
+        { q: "36. He and I are present", a: "aren't we" },
+        { q: "37. Fishes can't fly", a: "can they" },
+        { q: "38. Who cares", a: "do they" },
+        { q: "39. I am not wrong", a: "am I" },
+        { q: "40. One should do one's duty", a: "shouldn't one" }
+    ]}
+];
+
+let currentLevelIdx = 0;
+let levelAnsCount = 0;
+let fullAudit = [];
+
+function renderLevel() {
+    const level = levels[currentLevelIdx];
+    document.getElementById('level-title').textContent = `PHASE: ${level.name}`;
+    const container = document.getElementById('quiz-container');
+    container.innerHTML = '';
+    levelAnsCount = 0;
+
+    level.questions.forEach((item, i) => {
+        const div = document.createElement('div');
+        div.className = 'quiz-card';
+        div.innerHTML = `
+            <span class="q-text">${item.q}, ______?</span>
+            <input type="text" id="ans-${i}" placeholder="..." onblur="lockAns(${i})" onkeydown="if(event.key==='Enter') this.blur()">
+        `;
+        container.appendChild(div);
+    });
+}
+
+function lockAns(i) {
+    const input = document.getElementById(`ans-${i}`);
+    const userVal = input.value.trim();
+    if(!userVal || input.disabled) return;
+    
+    input.disabled = true;
+    levelAnsCount++;
+    
+    const correctVal = levels[currentLevelIdx].questions[i].a;
+    const isCorrect = userVal.toLowerCase() === correctVal.toLowerCase();
+    
+    input.classList.add(isCorrect ? 'correct' : 'wrong');
+
+    fullAudit.push({
+        question: levels[currentLevelIdx].questions[i].q,
+        user: userVal,
+        correct: correctVal,
+        status: isCorrect
+    });
+
+    if (levelAnsCount === levels[currentLevelIdx].questions.length) {
+        setTimeout(checkNextStep, 800);
+    }
+}
+
+function checkNextStep() {
+    document.getElementById('quiz-ui').style.display = 'none';
+    if (currentLevelIdx < levels.length - 1) {
+        document.getElementById('level-complete-ui').style.display = 'block';
+    } else {
+        generateFinalAudit();
+    }
+}
+
+function startNextLevel() {
+    currentLevelIdx++;
+    document.getElementById('level-complete-ui').style.display = 'none';
+    document.getElementById('quiz-ui').style.display = 'block';
+    renderLevel();
+    window.scrollTo(0,0);
+}
+
+function generateFinalAudit() {
+    const resultScreen = document.getElementById('result-screen');
+    const tbody = document.getElementById('report-body');
+    let correctCount = 0;
+
+    fullAudit.forEach(item => {
+        if(item.status) correctCount++;
+        const row = `<tr>
+            <td>${item.question}</td>
+            <td style="color:${item.status ? 'var(--success)' : 'var(--error)'}; font-weight:bold;">${item.user}</td>
+            <td>${item.status ? '✔' : '✖ ('+item.correct+')'}</td>
+        </tr>`;
+        tbody.innerHTML += row;
+    });
+
+    document.getElementById('f-score').textContent = `${correctCount}/40`;
+    resultScreen.style.display = 'block';
+    window.scrollTo(0,0);
+}
+
+renderLevel();
+</script>
+</body>
+</html>
